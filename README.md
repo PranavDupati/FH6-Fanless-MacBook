@@ -4,7 +4,8 @@ Note: This repository is focused towards trying to make Forza Horizon 6 (Steam V
 Config, launch setup, and install script for getting the **Steam version** of **Forza Horizon 6** (`AppID 2483190`) running on a fanless Apple Silicon MacBook using **NotProton**, **CrossOver Preview (Rosetta/X86)**, and **MacGameFix**.
 
 > **Tested hardware:** MacBook Air M3 (16 GB unified memory / 512 GB SSD, 10-core GPU, fanless) running macOS 27.3.  
-> **Expectations:** With the settings in this repo, the game is somewhat playable and sits around **27–30 FPS** (locked to 30 FPS). Being a 16 GB fanless machine running a game whose minimum spec is 16 GB RAM + 4 GB dedicated VRAM, memory is still tight—so close browsers and background apps before playing.
+> **Expectations:** With the settings in this repo, the game is somewhat playable and sits around **27–30 FPS** (locked to 30 FPS). Being a 16 GB fanless machine running a game whose minimum spec is 16 GB RAM + 4 GB dedicated VRAM, memory is still tight—so close browsers and background apps before playing.  
+> **x86 Rosetta + D3DMetal only:** This repo targets the **x86_64 Rosetta + D3DMetal 4** route (`CrossOver Preview 20261015-X86` via NotProton). It is **not** meant for **ARM64EC / FEX** builds, KosmicKrisp, or FEX-based launchers like MetalHorizon—`install.sh`, `defaults-rosetta`, and the Rosetta pacer/trap-boost flags are Rosetta-specific (only `configs/UserConfigSelections` is portable across other setups).
 
 ---
 
