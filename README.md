@@ -88,6 +88,37 @@ Close Forza Horizon 6 and run:
 
 ---
 
+## AI Agent Setup Prompt (For Beginners)
+
+If you don't want to run terminal commands yourself, open your coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) and copy-paste the prompt below. It tells the agent to inspect your Mac first, make backups, check for common gotchas, and apply everything from this repo safely.
+
+```text
+Set up Forza Horizon 6 (Steam AppID 2483190) on my Apple Silicon Mac using https://github.com/PranavDupati/FH6-Fanless-MacBook.
+
+Before making any changes:
+1. Check my Mac hardware (chip, CPU/GPU core count, RAM, macOS version) and display resolution.
+2. Make sure Forza Horizon 6 (forzahorizon6.exe) and any wineserver for AppID 2483190 are completely closed. If either is running, ask me to close the game before touching prefix or config files.
+3. Verify the required tools are installed:
+   - Native macOS Steam (/Applications/Steam.app)
+   - CrossOver Preview 20261015 (27.0.0.41073, X86/Rosetta build)
+   - NotProton (v1.2.8+) at /Applications/NotProton.app and ~/Library/Application Support/notproton
+   - MacGameFix (v1.6.7+) at /Applications/MacGameFix.app
+   If anything is missing, tell me exact download/setup steps and stop rather than guessing.
+4. Verify Forza Horizon 6 is installed in native macOS Steam (~/Library/Application Support/Steam/steamapps/common/ForzaHorizon6). If it is currently inside a CrossOver Windows Steam bottle instead, tell me and offer to move ForzaHorizon6, appmanifest_2483190.acf, Steamworks Shared, and appmanifest_228980.acf into native Steam on APFS once both Steam clients are closed.
+5. Check whether the Wine prefix (~/Library/Application Support/Steam/steamapps/compatdata/2483190/pfx) exists. If not, guide me to set FH6's compatibility tool to NotProton Preview 41073 in Steam, launch once until the prefix is created, and quit.
+
+Once prerequisites and prefix are ready:
+6. Clone https://github.com/PranavDupati/FH6-Fanless-MacBook into a clean folder and run ./install.sh (backing up any existing files first). Verify every step succeeds:
+   - defaults-rosetta has CX_GRAPHICS_BACKEND=d3dmetal, ROSETTA_ADVERTISE_AVX=1, WINEMSYNC=1, and D3DM_ENABLE_METALFX=1 (do NOT set WINEMSYNC=0 or D3DM_ENABLE_METALFX=0 on CrossOver 20261015-X86, as that triggers an FHE21 startup crash).
+   - MacGameFix Rosetta Wine modules (engine-modules.sh --part=rosetta) and FH6 proxy (install-fh6-fix.sh) report "installed".
+   - If system32/advapi32.dll matches advapi32-fh6-27.0.0.41073.dll PE exports, install the Xbox sign-in persistence fix and verify advapi32=native,builtin is set under Software\Wine\AppDefaults\forzahorizon6.exe\DllOverrides in pfx/user.reg.
+   - Install configs/UserConfigSelections (keep UseDynamicOptimization value="0" in both <settings> and <selections>, and keep the file WRITABLE 0644 — NEVER chmod 444 or chflags uchg, or FH6 rejects it on launch). Adjust ResolutionWidth/ResolutionHeight only if I ask or my screen differs significantly from 1710x1112; adjust NOTPROTON_ENV_WINENCPU only if my CPU core count differs (ask before deviating from the repo defaults).
+7. Ask me to close Steam completely if I want you to run ./install.sh --apply-launch-options to update localconfig.vdf safely, OR give me the exact launch options line from configs/launch-options.txt to paste into Steam -> Forza Horizon 6 -> Properties -> General -> Launch Options.
+8. Summarize all changes made, backups created, how to revert (./uninstall.sh), and remind me to close heavy background apps (especially browsers on 16 GB Macs) and test Xbox sign-in + graphics persistence across two launches.
+```
+
+---
+
 ## Practical Notes & Limitations
 
 - **Memory pressure on 16 GB:** Close browsers and heavy background apps before launching. Keep Environment Texture Quality at `Low` (the minimum) and don't wipe D3DMetal/Metal shader caches.
