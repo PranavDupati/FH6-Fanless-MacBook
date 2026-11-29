@@ -34,6 +34,10 @@ Config, launch setup, and install script for getting the **Steam version** of **
 |---|
 | ![Night race tuned demo](screenshots/demo-5-night-race-tuned.jpg) |
 
+### Log & Runtime Comparison (Old Baseline vs. Tuned v2)
+
+![Old baseline vs Tuned v2 log comparison](screenshots/comparison-old-vs-new.png)
+
 ---
 
 ## What This Setup Changes (and Why)
