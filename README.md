@@ -34,9 +34,14 @@ Config, launch setup, and install script for getting the **Steam version** of **
 |---|
 | ![Night race tuned demo](screenshots/demo-5-night-race-tuned.jpg) |
 
-### Log & Runtime Comparison (Old Baseline vs. Tuned v2)
+### What the New Update Improves (Plain English)
 
-![Old baseline vs Tuned v2 log comparison](screenshots/comparison-old-vs-new.png)
+Compared to the earlier setup, this update clears out hidden background bottlenecks that were slowing down loading screens and causing mid-race stutters:
+
+- **Strips out the hidden Steam Overlay middleman:** Even with Steam Overlay turned off in settings, Steam still attaches a helper that forces the game's Metal 4 frames through an extra buffer step. Clearing `STEAM_DYLD_INSERT_LIBRARIES=` turns that off completely so frames pass through without extra waiting.
+- **Lets the game use all 8 CPU cores:** Raising `WINENCPU` from `6` to `8` gives loading screens and shader compilation full access to all 8 M3 cores, while the 30 FPS cap keeps heat down once you're actually driving.
+- **Less background churn & no boot stall:** Lowering the Rosetta pacer duty (`40` instead of `50`) and turning off Wine's constant error logging cuts early translation churn by ~25% and got rid of the 60-second startup lock timeout we saw in the old logs.
+- **Smoother frame times during races:** Keeping the lowered particle rate, deformable snow off, and reduced texture budgets makes a full race sit steadily around ~28 FPS at `1710x1112` with a noticeably flatter frame-time graph.
 
 ---
 
