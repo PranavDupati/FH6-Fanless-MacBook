@@ -43,6 +43,8 @@ Compared to the earlier setup, this update clears out hidden background bottlene
 - **Less background churn & no boot stall:** Lowering the Rosetta pacer duty (`40` instead of `50`) and turning off Wine's constant error logging cuts early translation churn by ~25% and got rid of the 60-second startup lock timeout we saw in the old logs.
 - **Smoother frame times during races:** Keeping the lowered particle rate, deformable snow off, and reduced texture budgets makes a full race sit steadily around ~28 FPS at `1710x1112` with a noticeably flatter frame-time graph.
 
+![Old baseline vs Tuned v2 log comparison](screenshots/comparison-old-vs-new.png)
+
 ---
 
 ## What This Setup Changes (and Why)
