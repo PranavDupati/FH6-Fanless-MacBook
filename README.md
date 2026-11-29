@@ -34,7 +34,7 @@ Config, launch setup, and install script for getting the **Steam version** of **
 |---|
 | ![Night race tuned demo](screenshots/demo-5-night-race-tuned.jpg) |
 
-### What the New Update Improves (Plain English)
+### What the New Update Improves
 
 Compared to the earlier setup, this update clears out hidden background bottlenecks that were slowing down loading screens and causing mid-race stutters:
 
