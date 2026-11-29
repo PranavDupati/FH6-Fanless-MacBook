@@ -30,7 +30,7 @@ Config, launch setup, and install script for getting the **Steam version** of **
 |---|---|
 | ![Night highway demo](screenshots/demo-3-night-highway.jpg) | ![Open highway 1200p demo](screenshots/demo-4-highway-1200p.jpg) |
 
-| (`1710x1112`, ~28.1 FPS @ 77% race progress — steady frame-time graph) |
+| (`1710x1112`, ~28.1 FPS @ 77% race progress — steady frame-time graph even in races with long playthroughs) |
 |---|
 | ![Night race tuned demo](screenshots/demo-5-night-race-tuned.jpg) |
 
