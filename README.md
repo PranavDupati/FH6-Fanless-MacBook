@@ -30,6 +30,10 @@ Config, launch setup, and install script for getting the **Steam version** of **
 |---|---|
 | ![Night highway demo](screenshots/demo-3-night-highway.jpg) | ![Open highway 1200p demo](screenshots/demo-4-highway-1200p.jpg) |
 
+| (`1710x1112`, ~28.1 FPS @ 77% race progress — steady frame-time graph) |
+|---|
+| ![Night race tuned demo](screenshots/demo-5-night-race-tuned.jpg) |
+
 ---
 
 ## What This Setup Changes (and Why)
@@ -38,9 +42,11 @@ Config, launch setup, and install script for getting the **Steam version** of **
    - Forces `WINEMSYNC=1` and `D3DM_ENABLE_METALFX=1` alongside `CX_GRAPHICS_BACKEND=d3dmetal` and `ROSETTA_ADVERTISE_AVX=1`.
    - *Why:* On CrossOver `20261015-X86` + MacGameFix `v1.6.7`, launching with `WINEMSYNC=0` or disabling MetalFX (`D3DM_ENABLE_METALFX=0` / `D3DM_MTL4=0` from ARM FEX guides) throws an `FHE21` crash before reaching the menu.
 2. **Steam Launch Options (`configs/launch-options.txt`)**
-   - `NOTPROTON_ENV_WINENCPU=6`: limits reported worker threads to ease CPU/thermal load on a fanless MacBook Air.
+   - `STEAM_DYLD_INSERT_LIBRARIES=`: stops native Steam from injecting `gameoverlayrenderer.dylib` and NotProton from wrapping Metal 4 frames through `overlay-shim.dylib`'s Metal 3 compositing buffer (even when Steam's per-game overlay checkbox is off, Steam still stages the dylib unless cleared here).
+   - `NOTPROTON_ENV_WINENCPU=8`: exposes all 8 M3 cores instead of capping to 6, speeding up asset decompression and loading screens while `D3DM_MAX_FPS=30` caps runtime output.
+   - `NOTPROTON_ENV_WINEDEBUG=-all`: disables Wine's default `err+all` stderr logging during startup and play.
    - `D3DM_MAX_FPS=30`: enforces a clean 30 FPS ceiling in D3DMetal 4.
-   - `MGF_FH6_ROSETTA_PACER=50`: keeps Rosetta's translation store trimmed so it doesn't stall every ~10 seconds.
+   - `MGF_FH6_ROSETTA_PACER=40`: keeps Rosetta's translation store trimmed with less loading-thread CPU contention and heat on a fanless MacBook Air (`40,4096` sweet spot from MacGameFix & MetalHorizon benchmarks).
    - `NOTPROTON_ENV_WINE_SOFTWARE_ALU_BRIDGE=1`, `NOTPROTON_ENV_WINE_SOFTWARE_BRIDGE_RESUME=0`, `NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_CHAIN=1`, `NOTPROTON_ROSETTA_TRAP_BOOST=1`, `NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_STATS=0`, `NOTPROTON_RAW_CONTROLLERS=0`: enables MacGameFix's anti-tamper exception handler without diagnostic log overhead.
 3. **Xbox Sign-In Persistence (`advapi32-fh6`)**
    - MacGameFix ships `advapi32-fh6-27.0.0.41073.dll` (matching all 589 PE exports of CrossOver `27.0.0.41073`'s `advapi32.dll`), which fixes `CredEnumerateW("Xbl|DeviceKey*")` failing when the macOS keychain returns `STATUS_NOT_FOUND`.
@@ -48,7 +54,7 @@ Config, launch setup, and install script for getting the **Steam version** of **
 4. **Graphics & Memory Config (`configs/UserConfigSelections`)**
    - **Resolution & Upscaling:** `1710x1112`, Fullscreen, DLSS/MetalFX **Performance** (`855x556` -> `1710x1112`), Sharpness `0.6`, Motion Blur `Long`, **30 FPS cap**, **VSync Off** (`PresentInterval=0`).
    - **Quality:** Very Low base preset, tweaked up where GPU headroom allows without blowing unified RAM: `CarLOD=Low`, `Environment Texture Quality=Low`, `Environment Geometry Quality=Low`, `Shadow Quality=Low`, `Shader Quality=Low`, `Lens Effects=Low`, `SSR=Off`.
-   - **Hidden RAM/VFX reductions** (from `sliver-exes/fh6-mac-fix`): `ParticleRateScale=0.100000`, `MegaTextureLowSpeedBudget=0.001000`, `MegaTextureHighSpeedBudget=0.001000`.
+   - **Hidden RAM/VFX reductions** (from `sliver-exes/fh6-mac-fix` + verified persistent `<settings>` flags): `ParticleRateScale=0.100000`, `MegaTextureLowSpeedBudget=0.001000`, `MegaTextureHighSpeedBudget=0.001000`, `ParticlesQuality=VeryLow`, and `DeformableSnowQuality Active="0"`.
    - **Boot reset fix:** Sets `<UseDynamicOptimization value="0"/>` inside `<settings>` (in addition to `<selections>`) and keeps `UserConfigSelections` **writable** (`0644`). Do **not** set `chmod 444` or `chflags uchg`—FH6 rejects read-only/locked `UserConfigSelections` on startup.
 
 ---
@@ -74,7 +80,7 @@ chmod +x install.sh uninstall.sh
 Then copy the launch options line printed by `install.sh` (from `configs/launch-options.txt`) into **Steam -> Forza Horizon 6 -> Properties -> General -> Launch Options**:
 
 ```text
-NOTPROTON_ENV_WINENCPU=6 D3DM_MAX_FPS=30 MGF_FH6_ROSETTA_PACER=50 NOTPROTON_RAW_CONTROLLERS=0 NOTPROTON_ENV_WINE_SOFTWARE_ALU_BRIDGE=1 NOTPROTON_ENV_WINE_SOFTWARE_BRIDGE_RESUME=0 NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_CHAIN=1 NOTPROTON_ROSETTA_TRAP_BOOST=1 NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_STATS=0 %command%
+STEAM_DYLD_INSERT_LIBRARIES= NOTPROTON_ENV_WINENCPU=8 NOTPROTON_ENV_WINEDEBUG=-all D3DM_MAX_FPS=30 MGF_FH6_ROSETTA_PACER=40 NOTPROTON_RAW_CONTROLLERS=0 NOTPROTON_ENV_WINE_SOFTWARE_ALU_BRIDGE=1 NOTPROTON_ENV_WINE_SOFTWARE_BRIDGE_RESUME=0 NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_CHAIN=1 NOTPROTON_ROSETTA_TRAP_BOOST=1 NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_STATS=0 %command%
 ```
 
 *(Or quit Steam completely and run `./install.sh --apply-launch-options` to write it directly into `localconfig.vdf`. Add `--hud` if you want the Metal Performance HUD enabled.)*
@@ -97,7 +103,7 @@ Set up Forza Horizon 6 (Steam AppID 2483190) on my Apple Silicon Mac using https
 
 Before making any changes:
 1. Check my Mac hardware (chip, CPU/GPU core count, RAM, macOS version) and display resolution.
-2. Make sure Forza Horizon 6 (forzahorizon6.exe) and any wineserver for AppID 2483190 are completely closed. If either is running, ask me to close the game before touching prefix or config files.
+2. Make sure Forza Horizon 6 (forzahorizon6.exe), any wineserver for AppID 2483190, and any stale CrossOver bottle Wine processes (winedevice.exe / steamwebhelper.exe left running in background bottles) are stopped. If Forza Horizon 6 is running, ask me to close the game before touching prefix or config files.
 3. Verify the required tools are installed:
    - Native macOS Steam (/Applications/Steam.app)
    - CrossOver Preview 20261015 (27.0.0.41073, X86/Rosetta build)
@@ -112,9 +118,14 @@ Once prerequisites and prefix are ready:
    - defaults-rosetta has CX_GRAPHICS_BACKEND=d3dmetal, ROSETTA_ADVERTISE_AVX=1, WINEMSYNC=1, and D3DM_ENABLE_METALFX=1 (do NOT set WINEMSYNC=0 or D3DM_ENABLE_METALFX=0 on CrossOver 20261015-X86, as that triggers an FHE21 startup crash).
    - MacGameFix Rosetta Wine modules (engine-modules.sh --part=rosetta) and FH6 proxy (install-fh6-fix.sh) report "installed".
    - If system32/advapi32.dll matches advapi32-fh6-27.0.0.41073.dll PE exports, install the Xbox sign-in persistence fix and verify advapi32=native,builtin is set under Software\Wine\AppDefaults\forzahorizon6.exe\DllOverrides in pfx/user.reg.
-   - Install configs/UserConfigSelections (keep UseDynamicOptimization value="0" in both <settings> and <selections>, and keep the file WRITABLE 0644 — NEVER chmod 444 or chflags uchg, or FH6 rejects it on launch). Adjust ResolutionWidth/ResolutionHeight only if I ask or my screen differs significantly from 1710x1112; adjust NOTPROTON_ENV_WINENCPU only if my CPU core count differs (ask before deviating from the repo defaults).
-7. Ask me to close Steam completely if I want you to run ./install.sh --apply-launch-options to update localconfig.vdf safely, OR give me the exact launch options line from configs/launch-options.txt to paste into Steam -> Forza Horizon 6 -> Properties -> General -> Launch Options.
-8. Summarize all changes made, backups created, how to revert (./uninstall.sh), and remind me to close heavy background apps (especially browsers on 16 GB Macs) and test Xbox sign-in + graphics persistence across two launches.
+   - Install configs/UserConfigSelections (keep UseDynamicOptimization value="0" in both <settings> and <selections>, ParticlesQuality="VeryLow", DeformableSnowQuality Active="0", ParticleRateScale="0.100000", MegaTexture*Budget="0.001000", and keep the file WRITABLE 0644 — NEVER chmod 444 or chflags uchg, or FH6 rejects it on launch). Adjust ResolutionWidth/ResolutionHeight only if I ask or my screen differs significantly from 1710x1112; keep NOTPROTON_ENV_WINENCPU matching my physical core count (e.g., 8 on an 8-core M3; ask before deviating from the repo defaults).
+7. Ask me to close Steam completely so you can run ./install.sh --apply-launch-options (or give me the exact line from configs/launch-options.txt to paste into Steam -> Forza Horizon 6 -> Properties -> General -> Launch Options), ensuring these performance/loading flags are included:
+   - STEAM_DYLD_INSERT_LIBRARIES= (disables Steam/NotProton's overlay-shim Metal 4->Metal 3 frame hook cleanly)
+   - NOTPROTON_ENV_WINENCPU=8 (matches 8-core Macs for faster startup/loading decompression)
+   - NOTPROTON_ENV_WINEDEBUG=-all (drops Wine stderr spam)
+   - MGF_FH6_ROSETTA_PACER=40 (lowers Rosetta pacer contention/heat; tunable via C:\mgf\pacer.txt)
+   - D3DM_MAX_FPS=30 (caps output for steady frame pacing)
+8. Summarize all changes made, backups created, how to revert (./uninstall.sh), and remind me to close heavy background apps (especially browsers on 16 GB Macs) and verify "overlay disabled" in notproton-run.log plus Xbox sign-in & graphics persistence across two launches.
 ```
 
 ---
@@ -122,7 +133,7 @@ Once prerequisites and prefix are ready:
 ## Practical Notes & Limitations
 
 - **Memory pressure on 16 GB:** Close browsers and heavy background apps before launching. Keep Environment Texture Quality at `Low` (the minimum) and don't wipe D3DMetal/Metal shader caches.
-- **Steam Overlay:** Disabling Steam In-Game Overlay for FH6 frees memory and avoids extra overlay hooks.
+- **Steam Overlay disabled at launch:** `STEAM_DYLD_INSERT_LIBRARIES=` ensures NotProton logs `client staged no overlay renderer, overlay disabled`, eliminating `overlay-shim`'s Metal 4 → Metal 3 buffer wait and extra memory overhead.
 - **Metal HUD shows `Composited` instead of `Direct`:** Expected on notched Retina displays with D3D12 flip-model borderless windows under Wine.
 - **First Xbox sign-in:** After applying the `advapi32-fh6` fix, sign in once if prompted—subsequent launches should remember the session automatically.
 
@@ -134,5 +145,6 @@ This repo wouldn't exist without the work done in these projects:
 
 - **[NotProton](https://github.com/NotProtonNot/NotProton)** (`NotProtonNot/NotProton`) — native macOS Steam Play integration and CrossOver runner management.
 - **[MacGameFix](https://github.com/MathiasKowoll/MacGameFix)** (`MathiasKowoll/MacGameFix`) — Rosetta `ntdll` exception dispatcher, `d3d12-fh6` D3DMetal 4 proxy, `notproton-rosetta-trap-boost.dylib`, and the `advapi32-fh6` Xbox sign-in fix.
-- **[fh6-mac-fix](https://github.com/sliver-exes/fh6-mac-fix)** (`sliver-exes/fh6-mac-fix`) — hidden `UserConfigSelections` tweaks (`ParticleRateScale`, `MegaTexture*Budget`), `WINENCPU`/pacer guidance, and CrossOver/Wine FH6 documentation (originally focused on FEX/KosmicKrisp & Rosetta routes, adapted here for `20261015-X86` + D3DMetal).
+- **[fh6-mac-fix](https://github.com/sliver-exes/fh6-mac-fix)** (`sliver-exes/fh6-mac-fix`) — hidden `UserConfigSelections` tweaks (`ParticleRateScale`, `MegaTexture*Budget`) and CrossOver/Wine FH6 documentation (originally focused on FEX/KosmicKrisp & Rosetta routes, adapted here for `20261015-X86` + D3DMetal).
+- **[MetalHorizon-FH6-Mac-Launcher](https://github.com/alexandreunitypro/MetalHorizon-FH6-Mac-Launcher)** (`alexandreunitypro/MetalHorizon-FH6-Mac-Launcher`) — inspiration for Steam/Rosetta performance refinements (`WINEDEBUG=-all`, `WINENCPU=8`, pacer `40` sweet-spot tuning, and stripping overlay renderer hooks).
 - **CodeWeavers CrossOver Preview** & **Apple Game Porting Toolkit / D3DMetal 4**.

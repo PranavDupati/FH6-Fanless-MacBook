@@ -32,10 +32,10 @@
     <Fullscreen value="1"/>
     <ShowFPS isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
     <UseDynamicOptimization value="0"/>
-    <DeformableSnowQuality isDynamic="0" dynamicValue="" Active="1" TessellationLOD0Dist="12.000000" TessellationLOD0EdgeLength="0.250000" TessellationLOD1Dist="20.000000" TessellationLOD1EdgeLength="1.000000" TessellationLOD2Dist="35.000000" TessellationLOD2EdgeLength="2.000000" VertexModifyMinDist="20.000000" VertexModifyMaxDist="35.000000"/>
+    <DeformableSnowQuality isDynamic="0" dynamicValue="" Active="0" TessellationLOD0Dist="12.000000" TessellationLOD0EdgeLength="0.250000" TessellationLOD1Dist="20.000000" TessellationLOD1EdgeLength="1.000000" TessellationLOD2Dist="35.000000" TessellationLOD2EdgeLength="2.000000" VertexModifyMinDist="20.000000" VertexModifyMaxDist="35.000000"/>
     <MasterVolume value="1.000000"/>
     <StreamerMode value="0"/>
-    <ParticlesQuality isDynamic="0" dynamicValue="" name="Default" value="Medium"/>
+    <ParticlesQuality isDynamic="0" dynamicValue="" name="Default" value="VeryLow"/>
     <UIHUDGlassCaptureEnabled isDynamic="0" dynamicValue="Default" name="Default" value="0"/>
     <MegaTextureLowSpeedBudget isDynamic="0" dynamicValue="" name="Default" value="0.001000"/>
     <MegaTextureHighSpeedBudget isDynamic="0" dynamicValue="" name="Default" value="0.001000"/>
