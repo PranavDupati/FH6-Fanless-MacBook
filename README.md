@@ -71,7 +71,7 @@ Compared to the earlier setup, this update clears out hidden background bottlene
 
 ---
 
-## Easy Installation
+## Installation
 
 ### Prerequisites
 1. Install **CrossOver Preview 20261015** (`27.0.0.41073` X86/Rosetta), **native macOS Steam** (`/Applications/Steam.app`), **[NotProton](https://github.com/NotProtonNot/NotProton)**, and **[MacGameFix](https://github.com/MathiasKowoll/MacGameFix)**.
