@@ -22,11 +22,11 @@ Config, launch setup, and install script for getting the **Steam version** of **
 
 > **Note:** These are demo visuals captured on my own MacBook Air M3 (16 GB, 10-core GPU). Visuals, lighting, and framerate can vary across different Macs, macOS versions, and memory load.
 
-| Dusk Road (`1710x1112`, ~29.9 FPS) | Wet Dirt Race (`1710x1112`, ~26.5 FPS) |
+| (`1710x1112`, ~29.9 FPS) | (`1710x1112`, ~26.5 FPS) |
 |---|---|
 | ![Dusk road demo](screenshots/demo-1-dusk-road.jpg) | ![Wet race demo](screenshots/demo-2-wet-race.jpg) |
 
-| Night Highway (`1710x1112`, ~27.6 FPS) | Open Highway (`1920x1200`, ~29.8 FPS) |
+|(`1710x1112`, ~27.6 FPS) | (`1920x1200`, ~29.8 FPS) |
 |---|---|
 | ![Night highway demo](screenshots/demo-3-night-highway.jpg) | ![Open highway 1200p demo](screenshots/demo-4-highway-1200p.jpg) |
 
