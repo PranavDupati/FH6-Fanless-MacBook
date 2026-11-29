@@ -3,11 +3,39 @@
 set -euo pipefail
 
 APP_ID="2483190"
+REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 STEAM_DIR="$HOME/Library/Application Support/Steam"
-GAME_DIR="$STEAM_DIR/steamapps/common/ForzaHorizon6"
-PFX="$STEAM_DIR/steamapps/compatdata/$APP_ID/pfx"
+GAME_DIR_OVERRIDE=""
+PFX_OVERRIDE=""
 NOTPROTON_DIR="$HOME/Library/Application Support/notproton"
 MGF_RES="/Applications/MacGameFix.app/Contents/Resources"
+
+# shellcheck source=common.sh
+. "$REPO_DIR/common.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: ./uninstall.sh [options]
+
+Options:
+  --game-dir <path>   Path to ForzaHorizon6 folder (auto-detected from Steam libraryfolders.vdf by default)
+  --pfx <path>        Path to Wine prefix .../compatdata/2483190/pfx (auto-detected by default)
+  -h, --help          Show this help
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --game-dir) [ $# -ge 2 ] || { echo "Missing argument for --game-dir" >&2; exit 2; }; GAME_DIR_OVERRIDE="$2"; shift 2 ;;
+    --game-dir=*) GAME_DIR_OVERRIDE="${1#--game-dir=}"; shift ;;
+    --pfx) [ $# -ge 2 ] || { echo "Missing argument for --pfx" >&2; exit 2; }; PFX_OVERRIDE="$2"; shift 2 ;;
+    --pfx=*) PFX_OVERRIDE="${1#--pfx=}"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+resolve_fh6_paths "$APP_ID" "$STEAM_DIR" "$GAME_DIR_OVERRIDE" "$PFX_OVERRIDE"
 
 if pgrep -fl "forzahorizon6" >/dev/null 2>&1; then
   echo "error: close Forza Horizon 6 first." >&2

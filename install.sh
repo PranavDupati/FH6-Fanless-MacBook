@@ -8,10 +8,13 @@ APP_ID="2483190"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 STEAM_DIR="$HOME/Library/Application Support/Steam"
-GAME_DIR="$STEAM_DIR/steamapps/common/ForzaHorizon6"
-PFX="$STEAM_DIR/steamapps/compatdata/$APP_ID/pfx"
+GAME_DIR_OVERRIDE=""
+PFX_OVERRIDE=""
 NOTPROTON_DIR="$HOME/Library/Application Support/notproton"
 MGF_RES="/Applications/MacGameFix.app/Contents/Resources"
+
+# shellcheck source=common.sh
+. "$REPO_DIR/common.sh"
 
 APPLY_LAUNCH_OPTIONS=0
 ENABLE_HUD=0
@@ -23,6 +26,8 @@ usage() {
 Usage: ./install.sh [options]
 
 Options:
+  --game-dir <path>        Path to ForzaHorizon6 folder (auto-detected from Steam libraryfolders.vdf by default)
+  --pfx <path>             Path to Wine prefix .../compatdata/2483190/pfx (auto-detected by default)
   --apply-launch-options   Write Steam Launch Options directly into localconfig.vdf (Steam must be closed)
   --hud                    Include MTL_HUD_ENABLED=1 when applying/printing launch options
   --skip-signin            Skip installing the advapi32 Xbox sign-in persistence fix
@@ -31,14 +36,18 @@ Options:
 EOF
 }
 
-for arg in "$@"; do
-  case "$arg" in
-    --apply-launch-options) APPLY_LAUNCH_OPTIONS=1 ;;
-    --hud) ENABLE_HUD=1 ;;
-    --skip-signin) SKIP_SIGNIN=1 ;;
-    --keep-config) KEEP_CONFIG=1 ;;
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --game-dir) [ $# -ge 2 ] || { echo "Missing argument for --game-dir" >&2; exit 2; }; GAME_DIR_OVERRIDE="$2"; shift 2 ;;
+    --game-dir=*) GAME_DIR_OVERRIDE="${1#--game-dir=}"; shift ;;
+    --pfx) [ $# -ge 2 ] || { echo "Missing argument for --pfx" >&2; exit 2; }; PFX_OVERRIDE="$2"; shift 2 ;;
+    --pfx=*) PFX_OVERRIDE="${1#--pfx=}"; shift ;;
+    --apply-launch-options) APPLY_LAUNCH_OPTIONS=1; shift ;;
+    --hud) ENABLE_HUD=1; shift ;;
+    --skip-signin) SKIP_SIGNIN=1; shift ;;
+    --keep-config) KEEP_CONFIG=1; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
+    *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
@@ -46,6 +55,8 @@ fail() {
   echo "error: $*" >&2
   exit 1
 }
+
+resolve_fh6_paths "$APP_ID" "$STEAM_DIR" "$GAME_DIR_OVERRIDE" "$PFX_OVERRIDE"
 
 echo "==> Checking running processes"
 if pgrep -fl "forzahorizon6" >/dev/null 2>&1; then
@@ -60,12 +71,16 @@ if [ -n "$RUNNER_DIR" ] && [ -x "$RUNNER_DIR/bin/wineserver" ] && [ -d "$PFX" ];
 fi
 
 echo "==> Checking prerequisites"
+echo "    game dir: $GAME_DIR"
+echo "    prefix:   $PFX"
 [ -d "/Applications/Steam.app" ] || fail "Native macOS /Applications/Steam.app not found."
 [ -d "/Applications/NotProton.app" ] || fail "/Applications/NotProton.app not found. Install NotProton first and launch Steam through it."
 [ -d "$MGF_RES" ] || fail "/Applications/MacGameFix.app not found. Install MacGameFix v1.6.7+ first."
-[ -d "$GAME_DIR" ] || fail "Forza Horizon 6 not found in native Steam ($GAME_DIR)."
+[ -d "$GAME_DIR" ] || fail "Forza Horizon 6 not found at $GAME_DIR (pass --game-dir /Volumes/<Drive>/.../ForzaHorizon6 if on an external drive)."
 [ -n "$RUNNER_DIR" ] || fail "NotProton CrossOver 27.0.0.41073 (Rosetta) runner not found under $NOTPROTON_DIR/runners/. Open Steam via NotProton with CrossOver Preview 20261015 installed."
-[ -d "$PFX" ] && [ -f "$PFX/user.reg" ] || fail "Wine prefix not initialized yet ($PFX). Set FH6 compatibility to NotProton Preview 41073 in Steam and launch once until the prefix is created, then close and rerun."
+[ -d "$PFX" ] && [ -f "$PFX/user.reg" ] || fail "Wine prefix not initialized yet ($PFX). Set FH6 compatibility to NotProton Preview 41073 in Steam and launch once until the prefix is created, then close and rerun (or pass --pfx)."
+check_apfs_target "$GAME_DIR" "Game folder"
+check_apfs_target "$PFX" "Wine prefix"
 
 echo "==> Installing NotProton Rosetta defaults ($NOTPROTON_DIR/defaults-rosetta)"
 mkdir -p "$NOTPROTON_DIR"

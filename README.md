@@ -104,6 +104,40 @@ Close Forza Horizon 6 and run:
 ./uninstall.sh
 ```
 
+*(If your game is on an external drive, both `./install.sh` and `./uninstall.sh` automatically scan Steam's `libraryfolders.vdf`, or you can pass `--game-dir` and `--pfx` manually—see below.)*
+
+---
+
+## External Drive Guide
+
+Because FH6 is ~170 GB, lots of MacBook Air owners run it off an external SSD. The default internal path (`~/Library/Application Support/Steam/...`) won't match external libraries, so keep these rules in mind:
+
+1. **Format the external SSD as APFS** *(important)*
+   - Avoid **exFAT / FAT32 / NTFS**. NotProton stores its runner prefix template next to your Steam library (`notproton-template`) using APFS cloning, and Wine relies on POSIX symlinks and file locks inside `pfx/dosdevices` that commonly break or stall on exFAT.
+   - Use a USB-C / Thunderbolt **SSD** rather than an SD card or thumb drive—NotProton intentionally skips drives reporting `RemovableMedia=true` when auto-mapping drive letters.
+2. **Where Steam puts everything on an external library (`/Volumes/<YourDrive>/SteamLibrary`)**
+   - **Game folder (`GAME_DIR`):** `/Volumes/<YourDrive>/SteamLibrary/steamapps/common/ForzaHorizon6`
+   - **Wine prefix (`PFX`):** Usually `/Volumes/<YourDrive>/SteamLibrary/steamapps/compatdata/2483190/pfx` *(Steam Play creates `compatdata` inside whichever Steam Library holds the game, though occasionally an older prefix stays on the internal SSD at `~/Library/Application Support/Steam/steamapps/compatdata/2483190/pfx`)*.
+   - **Always internal:** Steam `localconfig.vdf`, `~/Library/Application Support/notproton/defaults-rosetta`, and NotProton's CrossOver runner remain on your internal Mac SSD.
+3. **Grant macOS Removable Volumes access if prompted**
+   - When Steam, Terminal, or Wine accesses `/Volumes/<YourDrive>` the first time, allow **Removable Volumes** access in macOS privacy prompts (or **System Settings -> Privacy & Security -> Files & Folders**).
+4. **Running the installer on an external drive**
+   - **Automatic:** `./install.sh` and `./uninstall.sh` check `~/Library/Application Support/Steam/steamapps/libraryfolders.vdf` automatically and find the external `ForzaHorizon6` folder and `2483190/pfx` prefix (and warn you if the drive isn't APFS).
+   - **Explicit path flags (if Steam hasn't registered the folder yet or you keep `pfx` internal):**
+     ```bash
+     ./install.sh \
+       --game-dir "/Volumes/<YourDrive>/SteamLibrary/steamapps/common/ForzaHorizon6" \
+       --pfx "/Volumes/<YourDrive>/SteamLibrary/steamapps/compatdata/2483190/pfx"
+     ```
+     Use the same `--game-dir` / `--pfx` flags with `./uninstall.sh` when reverting.
+5. **If you run MacGameFix / config commands manually instead of `install.sh`**
+   - Set variables pointing to your external drive before running anything:
+     ```bash
+     export GAME_DIR="/Volumes/<YourDrive>/SteamLibrary/steamapps/common/ForzaHorizon6"
+     export PFX="/Volumes/<YourDrive>/SteamLibrary/steamapps/compatdata/2483190/pfx"
+     ```
+   - Then pass `"$PFX"` as `MGVF_BOTTLE` and `"$GAME_DIR"` to MacGameFix (`MGVF_BOTTLE="$PFX" /Applications/MacGameFix.app/Contents/Resources/install-fh6-fix.sh "$GAME_DIR"`), and copy `configs/UserConfigSelections` into `"$PFX/drive_c/users/crossover/AppData/Local/ForzaHorizon6/LocalStorage_Shared/ForzaUserConfigSelections/UserConfigSelections"`.
+
 ---
 
 ## AI Agent Setup Prompt (For Beginners)
@@ -122,11 +156,11 @@ Before making any changes:
    - NotProton (v1.2.8+) at /Applications/NotProton.app and ~/Library/Application Support/notproton
    - MacGameFix (v1.6.7+) at /Applications/MacGameFix.app
    If anything is missing, tell me exact download/setup steps and stop rather than guessing.
-4. Verify Forza Horizon 6 is installed in native macOS Steam (~/Library/Application Support/Steam/steamapps/common/ForzaHorizon6). If it is currently inside a CrossOver Windows Steam bottle instead, tell me and offer to move ForzaHorizon6, appmanifest_2483190.acf, Steamworks Shared, and appmanifest_228980.acf into native Steam on APFS once both Steam clients are closed.
-5. Check whether the Wine prefix (~/Library/Application Support/Steam/steamapps/compatdata/2483190/pfx) exists. If not, guide me to set FH6's compatibility tool to NotProton Preview 41073 in Steam, launch once until the prefix is created, and quit.
+4. Verify Forza Horizon 6 is installed in native macOS Steam by checking ~/Library/Application Support/Steam/steamapps/libraryfolders.vdf (internal ~/Library/Application Support/Steam/steamapps/common/ForzaHorizon6 OR an external SSD library such as /Volumes/<Drive>/SteamLibrary/steamapps/common/ForzaHorizon6). If it is on an external drive, verify the drive is formatted as APFS (not exFAT/FAT/NTFS) and connected. If it is currently inside a CrossOver Windows Steam bottle instead, tell me and offer to move ForzaHorizon6, appmanifest_2483190.acf, Steamworks Shared, and appmanifest_228980.acf into native Steam on an APFS library once both Steam clients are closed.
+5. Check whether the Wine prefix (.../steamapps/compatdata/2483190/pfx — either in the external Steam library containing FH6 or in internal ~/Library/Application Support/Steam/steamapps/compatdata/2483190/pfx) exists. If not, guide me to set FH6's compatibility tool to NotProton Preview 41073 in Steam, launch once until the prefix is created, and quit.
 
 Once prerequisites and prefix are ready:
-6. Clone https://github.com/PranavDupati/FH6-Fanless-MacBook into a clean folder and run ./install.sh (backing up any existing files first). Verify every step succeeds:
+6. Clone https://github.com/PranavDupati/FH6-Fanless-MacBook into a clean folder and run ./install.sh (which auto-detects external libraries via libraryfolders.vdf, or pass --game-dir and --pfx explicitly if needed; backing up any existing files first). Verify every step succeeds:
    - defaults-rosetta has CX_GRAPHICS_BACKEND=d3dmetal, ROSETTA_ADVERTISE_AVX=1, WINEMSYNC=1, and D3DM_ENABLE_METALFX=1 (do NOT set WINEMSYNC=0 or D3DM_ENABLE_METALFX=0 on CrossOver 20261015-X86, as that triggers an FHE21 startup crash).
    - MacGameFix Rosetta Wine modules (engine-modules.sh --part=rosetta) and FH6 proxy (install-fh6-fix.sh) report "installed".
    - If system32/advapi32.dll matches advapi32-fh6-27.0.0.41073.dll PE exports, install the Xbox sign-in persistence fix and verify advapi32=native,builtin is set under Software\Wine\AppDefaults\forzahorizon6.exe\DllOverrides in pfx/user.reg.
