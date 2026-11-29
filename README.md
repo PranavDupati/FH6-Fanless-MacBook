@@ -1,4 +1,5 @@
 # FH6-Fanless-MacBook
+Note: This repository is focused towards trying to make Forza Horizon 6 (Steam Version) as playable as possible on Apple Silicon chips which are present in fanless laptops such as MacBook Air. While this repository still supports higher end Macs, the focus of this repository is for those who have a MacBook Air and want to play Forza Horizon 6 at playable framerates and digestable visual quality.
 
 Config, launch setup, and install script for getting the **Steam version** of **Forza Horizon 6** (`AppID 2483190`) running on a fanless Apple Silicon MacBook using **NotProton**, **CrossOver Preview (Rosetta/X86)**, and **MacGameFix**.
 
