@@ -92,7 +92,7 @@ Close Forza Horizon 6 and run:
 
 - **Memory pressure on 16 GB:** Close browsers and heavy background apps before launching. Keep Environment Texture Quality at `Low` (the minimum) and don't wipe D3DMetal/Metal shader caches.
 - **Steam Overlay:** Disabling Steam In-Game Overlay for FH6 frees memory and avoids extra overlay hooks.
-- **Metal HUD shows `Composited` instead of `Direct`:** Expected on notched Retina displays with D3D12 flip-model borderless windows under Wine; compositing overhead on M3 is minimal compared to the GPU cost of pushing native `2560x1664`.
+- **Metal HUD shows `Composited` instead of `Direct`:** Expected on notched Retina displays with D3D12 flip-model borderless windows under Wine.
 - **First Xbox sign-in:** After applying the `advapi32-fh6` fix, sign in once if prompted—subsequent launches should remember the session automatically.
 
 ---
