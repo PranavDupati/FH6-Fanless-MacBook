@@ -1,17 +1,19 @@
 #!/bin/bash
 # FH6-Fanless-MacBook installer
 # Sets up Forza Horizon 6 (Steam, AppID 2483190) on Apple Silicon fanless MacBooks
-# using native macOS Steam + NotProton + CrossOver Preview 20261015 (X86/Rosetta) + MacGameFix.
+# using native macOS Steam + NotProton + CrossOver Preview (X86/Rosetta) + MacGameFix.
 set -euo pipefail
 
 APP_ID="2483190"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+STEAM_DIR="${FH6_STEAM_DIR:-$HOME/Library/Application Support/Steam}"
+NOTPROTON_DIR="${FH6_NOTPROTON_DIR:-$HOME/Library/Application Support/notproton}"
+MGF_RES="${FH6_MGF_RES:-/Applications/MacGameFix.app/Contents/Resources}"
+STEAM_APP="${FH6_STEAM_APP:-/Applications/Steam.app}"
+NOTPROTON_APP="${FH6_NOTPROTON_APP:-/Applications/NotProton.app}"
 
-STEAM_DIR="$HOME/Library/Application Support/Steam"
 GAME_DIR_OVERRIDE=""
 PFX_OVERRIDE=""
-NOTPROTON_DIR="$HOME/Library/Application Support/notproton"
-MGF_RES="/Applications/MacGameFix.app/Contents/Resources"
 
 # shellcheck source=common.sh
 . "$REPO_DIR/common.sh"
@@ -28,10 +30,10 @@ Usage: ./install.sh [options]
 Options:
   --game-dir <path>        Path to ForzaHorizon6 folder (auto-detected from Steam libraryfolders.vdf by default)
   --pfx <path>             Path to Wine prefix .../compatdata/2483190/pfx (auto-detected by default)
-  --apply-launch-options   Write Steam Launch Options directly into localconfig.vdf (Steam must be closed)
+  --apply-launch-options   Write Steam Launch Options safely into localconfig.vdf (Steam must be closed)
   --hud                    Include MTL_HUD_ENABLED=1 when applying/printing launch options
   --skip-signin            Skip installing the advapi32 Xbox sign-in persistence fix
-  --keep-config            Keep your existing UserConfigSelections instead of installing the repo preset
+  --keep-config            Keep your existing UserConfigSelections without touching or backing it up
   -h, --help               Show this help
 EOF
 }
@@ -59,11 +61,14 @@ fail() {
 resolve_fh6_paths "$APP_ID" "$STEAM_DIR" "$GAME_DIR_OVERRIDE" "$PFX_OVERRIDE"
 
 echo "==> Checking running processes"
-if pgrep -fl "forzahorizon6" >/dev/null 2>&1; then
+if is_fh6_running; then
   fail "Forza Horizon 6 is running. Close the game first and retry."
 fi
+if [ "$APPLY_LAUNCH_OPTIONS" -eq 1 ] && is_steam_running; then
+  fail "Quit Steam completely before using --apply-launch-options (Steam overwrites localconfig.vdf on exit). Nothing was changed."
+fi
 
-RUNNER_DIR="$(find "$NOTPROTON_DIR/runners" -maxdepth 2 -type d -name 'CrossOver' -path '*/crossover-27.0.0.41073/*' 2>/dev/null | head -n1 || true)"
+resolve_fh6_runner "$NOTPROTON_DIR" "$PFX" || true
 if [ -n "$RUNNER_DIR" ] && [ -x "$RUNNER_DIR/bin/wineserver" ] && [ -d "$PFX" ]; then
   # Stop idle wineserver cleanly if it holds the prefix open
   WINEPREFIX="$PFX" "$RUNNER_DIR/bin/wineserver" -k >/dev/null 2>&1 || true
@@ -73,21 +78,18 @@ fi
 echo "==> Checking prerequisites"
 echo "    game dir: $GAME_DIR"
 echo "    prefix:   $PFX"
-[ -d "/Applications/Steam.app" ] || fail "Native macOS /Applications/Steam.app not found."
-[ -d "/Applications/NotProton.app" ] || fail "/Applications/NotProton.app not found. Install NotProton first and launch Steam through it."
-[ -d "$MGF_RES" ] || fail "/Applications/MacGameFix.app not found. Install MacGameFix v1.6.7+ first."
-[ -d "$GAME_DIR" ] || fail "Forza Horizon 6 not found at $GAME_DIR (pass --game-dir /Volumes/<Drive>/.../ForzaHorizon6 if on an external drive)."
-[ -n "$RUNNER_DIR" ] || fail "NotProton CrossOver 27.0.0.41073 (Rosetta) runner not found under $NOTPROTON_DIR/runners/. Open Steam via NotProton with CrossOver Preview 20261015 installed."
-[ -d "$PFX" ] && [ -f "$PFX/user.reg" ] || fail "Wine prefix not initialized yet ($PFX). Set FH6 compatibility to NotProton Preview 41073 in Steam and launch once until the prefix is created, then close and rerun (or pass --pfx)."
+[ -d "$STEAM_APP" ] || fail "Native macOS $STEAM_APP not found."
+[ -d "$NOTPROTON_APP" ] || fail "$NOTPROTON_APP not found. Install NotProton first and launch Steam through it."
+[ -d "$MGF_RES" ] || fail "$MGF_RES not found. Install MacGameFix v1.6.7+ first."
+[ -f "$GAME_DIR/forzahorizon6.exe" ] || fail "forzahorizon6.exe not found at $GAME_DIR (pass --game-dir /Volumes/<Drive>/.../ForzaHorizon6 if on an external drive)."
+[ -n "$RUNNER_DIR" ] || fail "NotProton CrossOver Rosetta runner (27.0.0.41073 or 27.0.0.41303) not found under $NOTPROTON_DIR/runners/."
+echo "    runner:   $RUNNER_BUILD ($RUNNER_DIR)"
+[ -d "$PFX" ] && [ -f "$PFX/user.reg" ] || fail "Wine prefix not initialized yet ($PFX). Set FH6 compatibility to NotProton Preview in Steam and launch once until the prefix is created, then close and rerun (or pass --pfx)."
 check_apfs_target "$GAME_DIR" "Game folder"
 check_apfs_target "$PFX" "Wine prefix"
 
 echo "==> Installing NotProton Rosetta defaults ($NOTPROTON_DIR/defaults-rosetta)"
-mkdir -p "$NOTPROTON_DIR"
-if [ -f "$NOTPROTON_DIR/defaults-rosetta" ] && [ ! -f "$NOTPROTON_DIR/defaults-rosetta.pre-fh6-fanless.bak" ]; then
-  cp -p "$NOTPROTON_DIR/defaults-rosetta" "$NOTPROTON_DIR/defaults-rosetta.pre-fh6-fanless.bak"
-fi
-cp "$REPO_DIR/configs/defaults-rosetta" "$NOTPROTON_DIR/defaults-rosetta"
+backup_and_install_file "$REPO_DIR/configs/defaults-rosetta" "$NOTPROTON_DIR/defaults-rosetta" 644
 
 echo "==> Installing MacGameFix Rosetta Wine modules (ntdll.so / ntdll.dll)"
 "$MGF_RES/engine-modules.sh" "$RUNNER_DIR" --part=rosetta
@@ -100,11 +102,12 @@ if [ "$SKIP_SIGNIN" -eq 0 ]; then
   SYS="$PFX/drive_c/windows/system32"
   LIVE_ADV="$SYS/advapi32.dll"
   KEPT_ADV="$LIVE_ADV.mgf-fh6-original"
-  SRC_ADV="$MGF_RES/advapi32-fh6-27.0.0.41073.dll"
+  SRC_ADV="$MGF_RES/advapi32-fh6-${RUNNER_BUILD}.dll"
 
   if [ -f "$SRC_ADV" ] && [ -f "$LIVE_ADV" ]; then
+    dll_ready=0
     if cmp -s "$LIVE_ADV" "$SRC_ADV"; then
-      echo "    advapi32-fh6 already installed."
+      dll_ready=1
     else
       # Verify PE export parity before swapping advapi32.dll
       TMP_A="$(mktemp)"
@@ -116,36 +119,40 @@ if [ "$SKIP_SIGNIN" -eq 0 ]; then
         [ -e "$KEPT_ADV" ] || cp -p "$LIVE_ADV" "$KEPT_ADV"
         cp -p "$SRC_ADV" "$LIVE_ADV.tmp"
         mv -f "$LIVE_ADV.tmp" "$LIVE_ADV"
-        # shellcheck source=/dev/null
-        . "$MGF_RES/bottles.sh"
-        user_reg_edit "$PFX" set 'Software\Wine\AppDefaults\forzahorizon6.exe\DllOverrides' 'advapi32' 'native,builtin'
-        echo "    installed advapi32-fh6-27.0.0.41073.dll + per-app native,builtin override."
+        dll_ready=1
+        echo "    installed advapi32-fh6-${RUNNER_BUILD}.dll"
       else
-        echo "    warning: PE exports of system32/advapi32.dll differ from advapi32-fh6-27.0.0.41073.dll; skipping sign-in patch."
+        echo "    warning: PE exports of system32/advapi32.dll differ from advapi32-fh6-${RUNNER_BUILD}.dll; skipping sign-in patch."
       fi
       rm -f "$TMP_A" "$TMP_B"
       trap - EXIT
     fi
+
+    if [ "$dll_ready" -eq 1 ]; then
+      if advapi_override_ok "$PFX"; then
+        echo "    advapi32-fh6 DLL and registry override already in place."
+      else
+        # shellcheck source=/dev/null
+        . "$MGF_RES/bottles.sh"
+        user_reg_edit "$PFX" set 'Software\Wine\AppDefaults\forzahorizon6.exe\DllOverrides' 'advapi32' 'native,builtin' \
+          || fail "advapi32 DLL is in place, but writing per-app override to $PFX/user.reg failed."
+        advapi_override_ok "$PFX" \
+          || fail "advapi32 override write did not verify in $PFX/user.reg."
+        echo "    verified per-app advapi32=native,builtin override in user.reg."
+      fi
+    fi
   else
-    echo "    warning: advapi32-fh6-27.0.0.41073.dll not found in MacGameFix.app; skipping sign-in patch."
+    echo "    warning: advapi32-fh6-${RUNNER_BUILD}.dll or system32/advapi32.dll not found; skipping sign-in patch."
   fi
 fi
 
 echo "==> Installing FH6 graphics & hidden memory config (UserConfigSelections)"
 CFG_DIR="$PFX/drive_c/users/crossover/AppData/Local/ForzaHorizon6/LocalStorage_Shared/ForzaUserConfigSelections"
 CFG_FILE="$CFG_DIR/UserConfigSelections"
-mkdir -p "$CFG_DIR"
-if [ -f "$CFG_FILE" ]; then
-  chflags nouchg "$CFG_FILE" 2>/dev/null || true
-  if [ ! -f "$CFG_FILE.pre-fh6-fanless.bak" ]; then
-    cp -p "$CFG_FILE" "$CFG_FILE.pre-fh6-fanless.bak"
-  fi
-fi
 if [ "$KEEP_CONFIG" -eq 1 ] && [ -f "$CFG_FILE" ]; then
-  echo "    keeping existing UserConfigSelections (--keep-config)."
+  echo "    keeping existing UserConfigSelections untouched (--keep-config)."
 else
-  cp "$REPO_DIR/configs/UserConfigSelections" "$CFG_FILE"
-  chmod 644 "$CFG_FILE"
+  backup_and_install_file "$REPO_DIR/configs/UserConfigSelections" "$CFG_FILE" 644
   echo "    installed UserConfigSelections (kept writable; do not lock read-only/uchg)."
 fi
 
@@ -155,28 +162,9 @@ if [ "$ENABLE_HUD" -eq 1 ]; then
 fi
 
 if [ "$APPLY_LAUNCH_OPTIONS" -eq 1 ]; then
-  if pgrep -xi "steam_osx" >/dev/null 2>&1 || pgrep -f "/Steam\.app/Contents/MacOS/steam" >/dev/null 2>&1; then
-    fail "Quit Steam completely before using --apply-launch-options (Steam overwrites localconfig.vdf on exit)."
-  fi
-  echo "==> Writing Steam Launch Options to localconfig.vdf"
-  VDF_UPDATED=0
-  for vdf in "$STEAM_DIR"/userdata/*/config/localconfig.vdf; do
-    [ -f "$vdf" ] || continue
-    [ -f "$vdf.pre-fh6-fanless.bak" ] || cp -p "$vdf" "$vdf.pre-fh6-fanless.bak"
-    LAUNCH_VAL="$LAUNCH_STR" /usr/bin/perl -0777 -i -pe '
-      my $val = $ENV{LAUNCH_VAL};
-      $val =~ s/\\/\\\\/g;
-      $val =~ s/"/\\"/g;
-      if (m/("2483190"\s*\{[^}]*?"LaunchOptions"\s*)"[^"]*"/s) {
-        s/("2483190"\s*\{[^}]*?"LaunchOptions"\s*)"[^"]*"/$1"$val"/s;
-      } else {
-        s/("2483190"\s*\{)/$1\n\t\t\t\t\t\t"LaunchOptions"\t\t"$val"/s;
-      }
-    ' "$vdf"
-    VDF_UPDATED=1
-    echo "    updated $vdf"
-  done
-  [ "$VDF_UPDATED" -eq 1 ] || echo "    warning: no localconfig.vdf found under $STEAM_DIR/userdata/."
+  echo "==> Merging Steam Launch Options into localconfig.vdf"
+  /usr/bin/perl "$REPO_DIR/configs/vdf-launch-options.pl" apply \
+    "$STEAM_DIR" "$PFX" "$REPO_DIR/configs/launch-options.txt" "$ENABLE_HUD"
 else
   echo ""
   echo "==> Steam Launch Options (paste into Steam -> Forza Horizon 6 -> Properties -> General -> Launch Options):"

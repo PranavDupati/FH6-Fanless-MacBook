@@ -95,7 +95,7 @@ Then copy the launch options line printed by `install.sh` (from `configs/launch-
 STEAM_DYLD_INSERT_LIBRARIES= NOTPROTON_ENV_WINENCPU=8 NOTPROTON_ENV_WINEDEBUG=-all D3DM_MAX_FPS=30 MGF_FH6_ROSETTA_PACER=40 NOTPROTON_RAW_CONTROLLERS=0 NOTPROTON_ENV_WINE_SOFTWARE_ALU_BRIDGE=1 NOTPROTON_ENV_WINE_SOFTWARE_BRIDGE_RESUME=0 NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_CHAIN=1 NOTPROTON_ROSETTA_TRAP_BOOST=1 NOTPROTON_ENV_WINE_SOFTWARE_EXCEPTION_STATS=0 %command%
 ```
 
-*(Or quit Steam completely and run `./install.sh --apply-launch-options` to write it directly into `localconfig.vdf`. Add `--hud` if you want the Metal Performance HUD enabled.)*
+*(Or quit Steam completely and run `./install.sh --apply-launch-options` to merge these flags into `localconfig.vdf` while preserving your existing launch options. Add `--hud` if you want the Metal Performance HUD enabled.)*
 
 ### Uninstall / Revert
 Close Forza Horizon 6 and run:
